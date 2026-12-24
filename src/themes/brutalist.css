@@ -1,0 +1,211 @@
+/* Raw concrete, black slabs, oversized type and a single warning color. Nothing is softened. */
+[data-theme="brutalist"] {
+  color-scheme: light;
+  --orange: #ff5a00;
+  --font-body: "DM Mono", monospace;
+  --font-display: "Archivo Black", Impact, sans-serif;
+  --line: 3px;
+  --radius-large: 0;
+  --radius: 0;
+  --radius-small: 0;
+  --radius-round: 0;
+  --glow: 0;
+
+  --background: #c9c8c3;
+  --page: #c9c8c3;
+  --surface: #c9c8c3;
+  --surface-head: #c9c8c3;
+  --surface-active: #0a0a0a;
+  --upload: #dad9d4;
+  --upload-dragging: var(--orange);
+  --preview: #dad9d4;
+  --backdrop: rgba(10, 10, 10, 0.8);
+  --overlay: rgba(255, 90, 0, 0.96);
+  --dialog-shadow: none;
+
+  --text: #0a0a0a;
+  --text-secondary: #1f1f1d;
+  --text-muted: #33332f;
+  --border: #0a0a0a;
+  --border-header: #0a0a0a;
+  --border-strong: #0a0a0a;
+  --border-active: #0a0a0a;
+
+  --accent: var(--orange);
+  --on-accent: #0a0a0a;
+  --accent-text: #0a0a0a;
+  --reduction: #0a0a0a;
+  --warning: #0a0a0a;
+  --danger: #0a0a0a;
+  --danger-border: #0a0a0a;
+  --danger-surface: var(--orange);
+  --track: #a3a29d;
+  --wave: #8b8a85;
+  --playhead: #0a0a0a;
+}
+[data-theme="brutalist"] * {
+  transition: none;
+}
+[data-theme="brutalist"] :is(h2, h3, .brand, .metrics strong, .service > b) {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+[data-theme="brutalist"] :is(h2, .brand, .primary, .text-button, .local-badge) {
+  text-transform: uppercase;
+}
+[data-theme="brutalist"] :is(strong, .primary, .text-button, .failures b) {
+  font-weight: 500;
+}
+[data-theme="brutalist"] .brand {
+  font-size: 22px;
+}
+[data-theme="brutalist"] .brand > span:last-child {
+  color: inherit;
+}
+[data-theme="brutalist"] .brand-mark i {
+  background: #0a0a0a;
+}
+[data-theme="brutalist"] .help:hover {
+  background: #0a0a0a;
+  color: #fff;
+}
+[data-theme="brutalist"] .hero {
+  width: min(100% - 40px, 930px);
+  margin: 0 auto;
+  padding: 36px 0 28px;
+  text-align: left;
+}
+[data-theme="brutalist"] .hero h1 {
+  font-size: clamp(52px, 11vw, 128px);
+  line-height: 0.84;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+[data-theme="brutalist"] .hero h1 em {
+  color: #0a0a0a;
+  font-style: normal;
+  font-weight: 400;
+}
+[data-theme="brutalist"] .lede {
+  font-size: 14px;
+}
+[data-theme="brutalist"] .upload-card {
+  min-height: 300px;
+  padding: 28px;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border-style: solid;
+}
+[data-theme="brutalist"] .upload-card.dragging {
+  transform: none;
+}
+[data-theme="brutalist"] .upload-icon {
+  background: #0a0a0a;
+  color: var(--orange);
+}
+[data-theme="brutalist"] .upload-card h2 {
+  font-size: 32px;
+  letter-spacing: -1.5px;
+}
+[data-theme="brutalist"] .primary {
+  border: var(--line) solid #0a0a0a;
+}
+[data-theme="brutalist"] .primary:hover {
+  background: #0a0a0a;
+  color: #fff;
+}
+[data-theme="brutalist"] .text-button {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+[data-theme="brutalist"] .file-icon,
+[data-theme="brutalist"] .processing-inline {
+  background: #0a0a0a;
+  color: #fff;
+}
+[data-theme="brutalist"] .processing-inline .text-button {
+  color: var(--orange);
+}
+[data-theme="brutalist"] .progress {
+  height: 12px;
+}
+[data-theme="brutalist"] .metrics strong {
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+[data-theme="brutalist"] .metrics article {
+  padding: 20px;
+}
+[data-theme="brutalist"] .section-title h2 {
+  font-size: 34px;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+/* Active and hovered items invert completely. */
+[data-theme="brutalist"] .recording-row:is(:hover, .active),
+[data-theme="brutalist"] .recording-row:is(:hover, .active) span,
+[data-theme="brutalist"] .service:is(:hover, .active),
+[data-theme="brutalist"] .service:is(:hover, .active) small {
+  color: #fff;
+}
+[data-theme="brutalist"] .recording-row.active {
+  box-shadow: inset 12px 0 var(--orange);
+  padding-left: 28px;
+}
+[data-theme="brutalist"] .service-grid {
+  gap: 0;
+  padding: 0 var(--line) var(--line) 0;
+}
+/* Neighboring borders overlap into a single line. */
+[data-theme="brutalist"] .service {
+  margin: 0 calc(-1 * var(--line)) calc(-1 * var(--line)) 0;
+}
+[data-theme="brutalist"] .service-dot {
+  display: none;
+}
+[data-theme="brutalist"] .service > b {
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+[data-theme="brutalist"] .service:is(:hover, .active) > b {
+  color: var(--orange);
+}
+[data-theme="brutalist"] .preview .caution {
+  padding: 1px 4px;
+  background: var(--orange);
+  color: #0a0a0a;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+[data-theme="brutalist"] .wave > div {
+  gap: 0;
+}
+[data-theme="brutalist"] .playhead {
+  width: 4px;
+}
+[data-theme="brutalist"] .play {
+  flex-basis: 64px;
+  height: 64px;
+  border: var(--line) solid #0a0a0a;
+}
+[data-theme="brutalist"] .play:hover {
+  background: #0a0a0a;
+  color: var(--orange);
+}
+[data-theme="brutalist"] .dialog-close:hover {
+  color: #fff;
+}
+[data-theme="brutalist"] .drop-overlay :is(span, div) {
+  color: #0a0a0a;
+  border-color: #0a0a0a;
+}
+[data-theme="brutalist"] button:focus-visible {
+  outline: 3px dashed var(--orange);
+  outline-offset: -7px;
+}
+[data-theme="brutalist"] :is(.primary, .play, .text-button, .help):focus-visible {
+  outline-color: #0a0a0a;
+  outline-offset: 3px;
+}
