@@ -1,114 +1,151 @@
-import { onBeforeUnmount, onMounted, ref } from "vue";
-import { analyzeAudio, chooseAudioFiles, listenToAudioFileDrops } from "../lib/audioBackend";
-import { fileName, type PreviewTrack, type Recording } from "../lib/loudness";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
+import {
+  analyzeAudio,
+  cancelAnalyses,
+  chooseAudioFiles,
+  listenToAudioFileDrops,
+} from "../lib/audioBackend";
+import {
+  fileName,
+  isSupportedAudioFile,
+  type AnalysisFailure,
+  type Recording,
+} from "../lib/loudness";
+
+/** Leave a core for the interface, and avoid thrashing the disk on machines with many cores. */
+function analysisConcurrency() {
+  return Math.min(6, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
+}
 
 export function useAudioAnalysis() {
-  const selectedFile = ref<PreviewTrack | null>(null);
-  const recordings = ref<Recording[]>([]);
-  const batchIndex = ref(0);
+  // One slot per file, so that recordings keep the chosen order whichever finishes first.
+  const slots = shallowRef<(Recording | undefined)[]>([]);
+  const recordings = computed(() => slots.value.filter((slot) => slot !== undefined));
+  const selected = shallowRef<Recording | null>(null);
+  const failures = ref<AnalysisFailure[]>([]);
+  const fileProgress = ref<number[]>([]);
+  const progress = computed(() => {
+    const total = fileProgress.value.reduce((sum, value) => sum + value, 0);
+    return Math.floor(total / Math.max(1, fileProgress.value.length));
+  });
   const batchTotal = ref(0);
+  const finishedCount = computed(() => recordings.value.length + failures.value.length);
   const isDragging = ref(false);
   const processing = ref(false);
-  const progress = ref(0);
   const error = ref("");
-  const duration = ref(0);
-  const integrated = ref<number | null>(null);
-  const peak = ref<number | null>(null);
-  const lra = ref<number | null>(null);
+  let currentBatch = 0;
+  let unmounted = false;
   let unlistenFileDrop: (() => void) | undefined;
 
-  function setError(message: string) {
-    error.value = message;
+  async function analyzeFile(batch: number, index: number, path: string) {
+    const name = fileName(path);
+    try {
+      const result = await analyzeAudio(path, (percentage) => {
+        if (batch === currentBatch) fileProgress.value[index] = percentage;
+      });
+      if (batch !== currentBatch) return;
+      const recording = { name, path, ...result };
+      const updated = [...slots.value];
+      updated[index] = recording;
+      slots.value = updated;
+      selected.value ??= recording;
+    } catch (reason) {
+      if (batch !== currentBatch) return;
+      const message = typeof reason === "string" ? reason : "This file could not be decoded.";
+      failures.value.push({ name, message });
+    }
+    fileProgress.value[index] = 100;
   }
 
-  async function analyzeFile(path: string) {
-    error.value = "";
-    const name = fileName(path);
-    selectedFile.value = { name, path };
-    integrated.value = peak.value = lra.value = null;
-    progress.value = 0;
-    const fallbackProgress = window.setInterval(() => {
-      if (progress.value < 90) progress.value += 1;
-    }, 700);
-    try {
-      const result = await analyzeAudio(path, (percentage) => (progress.value = percentage));
-      duration.value = result.durationSeconds;
-      integrated.value = result.integratedLufs;
-      peak.value = result.truePeakDbtp;
-      lra.value = result.loudnessRange;
-      progress.value = 100;
-      recordings.value.push({ name, path, ...result });
-    } catch (reason) {
-      error.value = typeof reason === "string" ? reason : "This file could not be decoded.";
-      selectedFile.value = null;
-    } finally {
-      window.clearInterval(fallbackProgress);
-    }
+  function stopCurrentBatch() {
+    currentBatch += 1;
+    if (processing.value) void cancelAnalyses().catch(() => {});
+    processing.value = false;
   }
 
   async function analyzeBatch(paths: string[]) {
     const uniquePaths = [...new Set(paths)];
     if (!uniquePaths.length) return;
-    recordings.value = [];
-    batchTotal.value = uniquePaths.length;
-    batchIndex.value = 0;
-    processing.value = true;
-    try {
-      for (const [index, path] of uniquePaths.entries()) {
-        batchIndex.value = index + 1;
-        await analyzeFile(path);
-      }
-    } finally {
-      batchTotal.value = 0;
-      processing.value = false;
+    const supported = uniquePaths.filter(isSupportedAudioFile);
+    if (!supported.length) {
+      // Keep any existing results: nothing can replace them.
+      error.value = "None of those files are a supported audio format.";
+      return;
     }
+
+    reset();
+    const batch = currentBatch;
+    failures.value = uniquePaths
+      .filter((path) => !isSupportedAudioFile(path))
+      .map((path) => ({ name: fileName(path), message: "Unsupported file type" }));
+    slots.value = supported.map(() => undefined);
+    fileProgress.value = supported.map(() => 0);
+    batchTotal.value = uniquePaths.length;
+    processing.value = true;
+
+    let next = 0;
+    async function work() {
+      while (batch === currentBatch && next < supported.length) {
+        const index = next++;
+        await analyzeFile(batch, index, supported[index]);
+      }
+    }
+    await Promise.all(
+      Array.from({ length: Math.min(analysisConcurrency(), supported.length) }, work),
+    );
+    if (batch === currentBatch) processing.value = false;
   }
 
   async function chooseFiles() {
-    await analyzeBatch(await chooseAudioFiles());
+    try {
+      await analyzeBatch(await chooseAudioFiles());
+    } catch {
+      error.value = "The file picker could not be opened.";
+    }
   }
 
   function selectRecording(recording: Recording) {
-    if (selectedFile.value?.path === recording.path) return;
-    selectedFile.value = recording;
-    duration.value = recording.durationSeconds;
-    integrated.value = recording.integratedLufs;
-    peak.value = recording.truePeakDbtp;
-    lra.value = recording.loudnessRange;
+    selected.value = recording;
   }
 
   function reset() {
-    selectedFile.value = null;
-    recordings.value = [];
-    integrated.value = peak.value = lra.value = null;
-    duration.value = 0;
+    stopCurrentBatch();
+    slots.value = [];
+    selected.value = null;
+    failures.value = [];
+    fileProgress.value = [];
+    batchTotal.value = 0;
     error.value = "";
   }
 
   onMounted(async () => {
-    unlistenFileDrop = await listenToAudioFileDrops(analyzeBatch, (value) => {
+    const unlisten = await listenToAudioFileDrops(analyzeBatch, (value) => {
       isDragging.value = value;
     });
+    if (unmounted) unlisten();
+    else unlistenFileDrop = unlisten;
   });
-  onBeforeUnmount(() => unlistenFileDrop?.());
+  onBeforeUnmount(() => {
+    unmounted = true;
+    stopCurrentBatch();
+    unlistenFileDrop?.();
+  });
 
   return {
-    selectedFile,
     recordings,
-    batchIndex,
+    selected,
+    failures,
     batchTotal,
+    finishedCount,
     isDragging,
     processing,
     progress,
     error,
-    duration,
-    integrated,
-    peak,
-    lra,
     chooseFiles,
     analyzeBatch,
     selectRecording,
-    setError,
+    /** Stop analyzing, but keep the recordings that already finished. */
+    cancel: stopCurrentBatch,
     reset,
   };
 }

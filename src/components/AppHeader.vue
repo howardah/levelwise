@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import ThemeSwitch from "./ThemeSwitch.vue";
 
 const helpDialog = ref<HTMLDialogElement>();
 </script>
 
 <template>
   <header class="topbar">
-    <a class="brand" href="#">
+    <div class="brand">
       <span class="brand-mark"><i></i><i></i><i></i></span>level<span>wise</span>
-    </a>
+    </div>
     <div class="local-badge"><span></span> 100% local analysis</div>
-    <button class="help" aria-label="How levelwise works" @click="helpDialog?.showModal()">
-      ?
-    </button>
+    <div class="topbar-actions">
+      <ThemeSwitch />
+      <button class="help" aria-label="How levelwise works" @click="helpDialog?.showModal()">
+        ?
+      </button>
+    </div>
   </header>
 
   <dialog ref="helpDialog" class="help-dialog" aria-labelledby="help-title">

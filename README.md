@@ -30,6 +30,7 @@ bun run check           # All non-mutating checks
 
 - `src/components` contains the Vue presentation components.
 - `src/composables` owns analysis and audio-preview state.
+- `src/styles.css` holds the layout and the default theme's variables; `src/themes` contains the other visual styles.
 - `src/lib` contains domain utilities and the Tauri frontend boundary.
 - `src-tauri/src/analysis.rs` contains decoding and loudness measurement.
 - `src-tauri/src/commands.rs` exposes backend operations to Tauri.

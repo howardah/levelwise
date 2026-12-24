@@ -32,6 +32,11 @@
     "bump:major": "bun ./scripts/bump-version.ts major"
   },
   "dependencies": {
+    "@fontsource-variable/jost": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource/archivo-black": "^5.3.1",
+    "@fontsource/dm-mono": "^5.3.1",
     "@tauri-apps/api": "^1",
     "vue": "^3.3.4"
   },

@@ -1,0 +1,197 @@
+/* De Stijl: a black grid on off-white, with a few unevenly placed primary blocks. */
+[data-theme="mondrian"] {
+  color-scheme: light;
+  --red: #c8101d;
+  --blue: #1a4f9c;
+  --yellow: #f5d02f;
+  --font-body: "Jost Variable", Futura, sans-serif;
+  --font-display: "Jost Variable", Futura, sans-serif;
+  --font-mono: "Jost Variable", Futura, sans-serif;
+  --line: 6px;
+  --radius-large: 0;
+  --radius: 0;
+  --radius-small: 0;
+  --radius-round: 0;
+  --glow: 0;
+
+  --background: #f7f4ea;
+  --page: #f7f4ea;
+  --surface: #f7f4ea;
+  --surface-head: #f7f4ea;
+  --surface-active: var(--yellow);
+  --upload: #f7f4ea;
+  --upload-dragging: var(--yellow);
+  --preview: #f7f4ea;
+  --backdrop: rgba(17, 17, 17, 0.6);
+  --overlay: rgba(247, 244, 234, 0.94);
+  --dialog-shadow: none;
+
+  --text: #111;
+  --text-secondary: #33312c;
+  --text-muted: #4b483f;
+  --border: #111;
+  --border-header: #111;
+  --border-strong: #111;
+  --border-active: #111;
+
+  --accent: var(--red);
+  --on-accent: #fff;
+  --accent-text: #111;
+  --reduction: var(--red);
+  --warning: #a80d18;
+  --danger: var(--red);
+  --danger-border: var(--red);
+  --danger-surface: #f7f4ea;
+  --track: #d9d4c3;
+  --wave: #bdb7a5;
+  --playhead: #111;
+}
+/* Jost runs smaller than the default faces. */
+[data-theme="mondrian"] :is(.eyebrow, .local-badge, .supported, .metrics p, .metrics span),
+[data-theme="mondrian"] :is(.section-title > p, .comparison-head > span, .disclaimer),
+[data-theme="mondrian"] :is(.filebar span, .service small, .recording-row span, .preview span) {
+  font-size: 13px;
+}
+[data-theme="mondrian"] :is(.service strong, .recording-row strong, .filebar strong, .text-button) {
+  font-size: 15px;
+}
+[data-theme="mondrian"] .brand > span:last-child {
+  color: var(--red);
+}
+[data-theme="mondrian"] .brand-mark i:nth-child(2) {
+  background: var(--blue);
+}
+[data-theme="mondrian"] .brand-mark i:nth-child(3) {
+  background: var(--yellow);
+}
+[data-theme="mondrian"] .help {
+  border-width: 2px;
+  background: var(--yellow);
+}
+/* Two side columns of blocks frame the title. */
+[data-theme="mondrian"] .hero {
+  padding: 44px 17%;
+  margin-bottom: 40px;
+  border-bottom: var(--line) solid #111;
+  background:
+    linear-gradient(#111 0 0) 14% 0 / 6px 100% no-repeat,
+    linear-gradient(#111 0 0) 86% 0 / 6px 100% no-repeat,
+    linear-gradient(#111 0 0) 0 66% / 14% 6px no-repeat,
+    linear-gradient(#111 0 0) 100% 34% / 14% 6px no-repeat,
+    linear-gradient(var(--red) 0 0) 0 0 / 14% 66% no-repeat,
+    linear-gradient(var(--blue) 0 0) 100% 100% / 14% 66% no-repeat,
+    linear-gradient(var(--yellow) 0 0) 100% 0 / 14% 34% no-repeat;
+  /* Extend the blocks beneath the border, so rounding leaves no gap above it. */
+  background-origin: border-box;
+}
+[data-theme="mondrian"] .hero h1 em {
+  color: #111;
+  font-style: normal;
+  font-weight: 600;
+}
+[data-theme="mondrian"] .upload-card {
+  border-style: solid;
+}
+[data-theme="mondrian"] .upload-icon {
+  background: var(--blue);
+}
+[data-theme="mondrian"] .metrics {
+  grid-template-columns: 2fr 1.2fr 1.2fr;
+}
+[data-theme="mondrian"] .metrics strong {
+  font-size: 34px;
+  font-weight: 600;
+}
+[data-theme="mondrian"] .metrics article:nth-child(2) {
+  background: var(--yellow);
+}
+[data-theme="mondrian"] .metrics article:nth-child(3),
+[data-theme="mondrian"] .metrics article:nth-child(3) :is(p, b, span) {
+  background: var(--blue);
+  color: #fff;
+}
+[data-theme="mondrian"] .recording-row {
+  border-bottom-width: 2px;
+}
+[data-theme="mondrian"] .recording-row.active {
+  box-shadow: inset 10px 0 var(--red);
+  padding-left: 24px;
+}
+/* The gaps between services become the grid lines. */
+[data-theme="mondrian"] .service-grid {
+  gap: var(--line);
+  border: var(--line) solid #111;
+  background: #111;
+}
+[data-theme="mondrian"] .service {
+  border: 0;
+}
+[data-theme="mondrian"] .service:hover:not(.active) {
+  background: #ebe6d5;
+}
+[data-theme="mondrian"] .service-dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #111;
+}
+[data-theme="mondrian"] .service > b {
+  font-size: 21px;
+}
+[data-theme="mondrian"] .service > b:is(.neutral, .boost) {
+  color: #111;
+}
+[data-theme="mondrian"] .preview {
+  align-items: stretch;
+  padding: 0 0 0 22px;
+}
+[data-theme="mondrian"] :is(.preview-summary, .preview-transport) {
+  padding: 20px 0;
+}
+[data-theme="mondrian"] .preview .caution {
+  color: var(--warning);
+}
+[data-theme="mondrian"] .play {
+  flex-basis: 104px;
+  height: auto;
+  min-height: 72px;
+  border-left: var(--line) solid #111;
+}
+[data-theme="mondrian"] .play svg {
+  width: 26px;
+  height: 26px;
+}
+[data-theme="mondrian"] .wave .played i {
+  background: var(--blue);
+}
+[data-theme="mondrian"] .playhead {
+  width: 3px;
+}
+[data-theme="mondrian"] button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+[data-theme="mondrian"] :is(.service, .recording-row, .play):focus-visible {
+  outline-offset: -6px;
+}
+[data-theme="mondrian"] .play:focus-visible {
+  outline-color: #fff;
+}
+@media (max-width: 620px) {
+  [data-theme="mondrian"] .hero {
+    padding: 40px 18%;
+  }
+  [data-theme="mondrian"] .metrics {
+    grid-template-columns: 1fr;
+  }
+  [data-theme="mondrian"] .preview {
+    padding: 17px 0 0;
+    gap: 0;
+  }
+  [data-theme="mondrian"] :is(.preview-summary, .preview-transport) {
+    padding: 0 17px 17px;
+  }
+  [data-theme="mondrian"] .play {
+    flex-basis: 84px;
+    border-top: var(--line) solid #111;
+  }
+}
