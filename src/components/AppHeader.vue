@@ -6,9 +6,9 @@ const helpDialog = ref<HTMLDialogElement>();
 
 <template>
   <header class="topbar">
-    <a class="brand" href="#">
+    <div class="brand">
       <span class="brand-mark"><i></i><i></i><i></i></span>level<span>wise</span>
-    </a>
+    </div>
     <div class="local-badge"><span></span> 100% local analysis</div>
     <button class="help" aria-label="How levelwise works" @click="helpDialog?.showModal()">
       ?

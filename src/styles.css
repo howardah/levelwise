@@ -1,9 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap");
-
 :root {
-  font-family: Manrope, Arial, sans-serif;
+  font-family: "Manrope Variable", Arial, sans-serif;
   color: #f4f2ed;
   background: #151515;
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -18,9 +17,15 @@ body {
 button {
   font: inherit;
 }
+button:focus-visible {
+  outline: 2px solid #b3ec89;
+  outline-offset: 2px;
+}
+.recording-row:focus-visible {
+  outline-offset: -2px;
+}
 main {
   min-height: 100vh;
-  overflow: hidden;
 }
 .topbar {
   height: 82px;
@@ -70,7 +75,7 @@ main {
 .eyebrow {
   font-family: "DM Mono", monospace;
   letter-spacing: 0.11em;
-  font-size: 10px;
+  font-size: 11px;
   color: #9e9d96;
 }
 .local-badge {
@@ -95,11 +100,9 @@ main {
   background: transparent;
   cursor: pointer;
 }
-.help:hover,
-.help:focus-visible {
+.help:hover {
   border-color: #a4e978;
   color: #c9f2a9;
-  outline: none;
 }
 .help-dialog {
   position: fixed;
@@ -138,7 +141,7 @@ main {
 }
 .help-dialog .dialog-note {
   margin-top: 14px;
-  color: #88877f;
+  color: #9a9991;
   font-size: 11px;
 }
 .dialog-close {
@@ -156,11 +159,9 @@ main {
   line-height: 1;
   cursor: pointer;
 }
-.dialog-close:hover,
-.dialog-close:focus-visible {
+.dialog-close:hover {
   background: #33352f;
   color: #d9f4c7;
-  outline: none;
 }
 .dialog-action {
   margin-top: 23px;
@@ -181,7 +182,7 @@ main {
   font-weight: 700;
 }
 .hero h1 em {
-  font-family: "Playfair Display", serif;
+  font-family: "Playfair Display Variable", serif;
   color: #b2ee88;
   font-weight: 600;
 }
@@ -250,12 +251,9 @@ main {
   font-size: 18px;
   margin-left: 15px;
 }
-.upload-card input {
-  display: none;
-}
 .upload-card small {
-  color: #74746d;
-  font-size: 10px;
+  color: #9a9991;
+  font-size: 11px;
   margin-top: 24px;
 }
 .supported {
@@ -264,8 +262,8 @@ main {
   gap: 15px;
   justify-content: center;
   margin: 21px 0;
-  color: #73736c;
-  font-size: 9px;
+  color: #9a9991;
+  font-size: 11px;
 }
 .supported div {
   width: 4px;
@@ -287,7 +285,14 @@ main {
   gap: 12px;
   margin-bottom: 24px;
 }
+.file-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .file-icon {
+  flex: none;
   width: 37px;
   height: 37px;
   border-radius: 8px;
@@ -297,24 +302,23 @@ main {
   place-items: center;
   font-size: 20px;
 }
-.filebar div:nth-child(2) {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 .filebar strong {
   font-size: 13px;
-  max-width: 520px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .filebar span {
-  font: 10px "DM Mono";
-  color: #85847d;
+  font:
+    11px "DM Mono",
+    monospace;
+  color: #9a9991;
+}
+.filebar .text-button {
+  margin-left: auto;
 }
 .text-button {
-  margin-left: auto;
+  flex: none;
   border: 0;
   background: transparent;
   color: #b3ec89;
@@ -345,9 +349,6 @@ main {
   border-radius: 8px;
   background: #20251d;
 }
-.processing-inline .progress {
-  width: min(280px, 42vw);
-}
 .progress {
   height: 4px;
   width: 280px;
@@ -359,7 +360,8 @@ main {
   display: block;
   height: 100%;
   background: #a4e978;
-  transition: width 0.3s;
+  transform-origin: left;
+  transition: transform 0.3s;
 }
 .metrics {
   display: grid;
@@ -367,7 +369,7 @@ main {
   border: 1px solid #41413b;
   border-radius: 12px;
   overflow: hidden;
-  margin-bottom: 61px;
+  margin-bottom: 40px;
 }
 .metrics article {
   padding: 25px 28px;
@@ -377,7 +379,9 @@ main {
   border: 0;
 }
 .metrics p {
-  font: 10px "DM Mono";
+  font:
+    11px "DM Mono",
+    monospace;
   letter-spacing: 0.08em;
   color: #92918a;
   margin: 0 0 13px;
@@ -385,19 +389,21 @@ main {
 .metrics strong {
   display: block;
   font-size: 26px;
-  letter-spacing: -1.4px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
   margin-bottom: 7px;
 }
 .metrics b {
   font-size: 14px;
+  letter-spacing: 0;
   color: #a09f98;
 }
 .metrics span {
-  font-size: 10px;
-  color: #77766f;
+  font-size: 11px;
+  color: #9a9991;
 }
 .comparison {
-  margin: -28px 0 47px;
+  margin: -16px 0 40px;
   border: 1px solid #41413b;
   border-radius: 11px;
   overflow: hidden;
@@ -411,7 +417,7 @@ main {
   border-bottom: 1px solid #41413b;
 }
 .comparison-head .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 6px;
 }
 .comparison-head h2 {
@@ -420,8 +426,12 @@ main {
   letter-spacing: -0.4px;
 }
 .comparison-head > span {
-  font-size: 10px;
-  color: #85847d;
+  font-size: 11px;
+  color: #9a9991;
+}
+.recording-list {
+  max-height: 330px;
+  overflow-y: auto;
 }
 .recording-row {
   width: 100%;
@@ -454,7 +464,9 @@ main {
   white-space: nowrap;
 }
 .recording-row span {
-  font: 10px "DM Mono";
+  font:
+    11px "DM Mono",
+    monospace;
   color: #b9b8b1;
 }
 .section-title {
@@ -471,7 +483,7 @@ main {
 .section-title > p {
   font-size: 11px;
   line-height: 1.6;
-  color: #8d8c85;
+  color: #9a9991;
   margin: 0;
   text-align: right;
 }
@@ -514,12 +526,16 @@ main {
   font-size: 12px;
 }
 .service small {
-  color: #87867e;
-  font: 9px "DM Mono";
+  color: #9a9991;
+  font:
+    11px "DM Mono",
+    monospace;
 }
 .service > b {
   margin-left: auto;
-  font: 500 17px "DM Mono";
+  font:
+    500 17px "DM Mono",
+    monospace;
   color: #fd987c;
   letter-spacing: -0.5px;
 }
@@ -537,9 +553,8 @@ main {
   align-items: center;
   gap: 25px;
 }
-.preview .eyebrow {
-  font-size: 9px;
-  margin-bottom: 7px;
+.preview-summary {
+  flex: 0 1 270px;
 }
 .preview h3 {
   margin: 0 0 4px;
@@ -547,24 +562,14 @@ main {
   letter-spacing: -0.4px;
 }
 .preview span {
-  font-size: 10px;
-  color: #8c8b84;
-}
-.wave {
-  height: 38px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: 1;
-  margin-left: auto;
-}
-.wave i {
-  background: #8bbd6c;
-  width: 3px;
-  border-radius: 4px;
-  opacity: 0.7;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #9a9991;
 }
 .play {
+  display: grid;
+  place-items: center;
+  padding: 0;
   flex: 0 0 39px;
   height: 39px;
   border: 0;
@@ -577,9 +582,140 @@ main {
 }
 .disclaimer {
   text-align: center;
-  color: #66665f;
-  font-size: 10px;
+  color: #9a9991;
+  font-size: 11px;
   margin-top: 21px;
+}
+/* Seekable, normalized waveform preview. */
+.preview-transport {
+  min-width: 180px;
+  flex: 1;
+}
+.wave {
+  position: relative;
+  height: 42px;
+}
+.wave > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.wave i {
+  flex: 1;
+  min-width: 1px;
+  border-radius: 4px;
+  background: #565e50;
+}
+.wave .played {
+  clip-path: inset(0 calc(100% - var(--position)) 0 0);
+}
+.wave .played i {
+  background: #a4e978;
+}
+/* The invisible native slider provides dragging, keyboard control and semantics. */
+.wave input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.wave input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1px;
+  height: 42px;
+}
+.wave:focus-within:has(input:focus-visible) {
+  outline: 2px solid #b3ec89;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+.playhead {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--position);
+  width: 1px;
+  background: #e5f7d6;
+  box-shadow: 0 0 8px #b3ec89;
+  pointer-events: none;
+}
+.preview .preview-time {
+  display: block;
+  margin-top: 7px;
+  font:
+    11px "DM Mono",
+    monospace;
+}
+.preview .caution {
+  color: #f6ba65;
+}
+.failures {
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border: 1px solid #6b463e;
+  border-radius: 9px;
+  background: #2a201d;
+  font-size: 12px;
+  text-align: left;
+}
+.upload-shell .failures {
+  margin-top: 20px;
+}
+.failures strong {
+  color: #ff9685;
+}
+.failures ul {
+  max-height: 120px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.failures li {
+  padding: 2px 0;
+  color: #b6b5ad;
+  overflow-wrap: anywhere;
+}
+.failures b {
+  margin-right: 6px;
+  color: #deddd6;
+}
+.drop-overlay {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  padding: 16px;
+  background: rgba(16, 18, 14, 0.88);
+  pointer-events: none;
+}
+.drop-overlay div {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed #a4e978;
+  border-radius: 16px;
+}
+.drop-overlay strong {
+  font-size: 20px;
+}
+.drop-overlay span {
+  font-size: 13px;
+  color: #aaa9a1;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
 @media (max-width: 620px) {
   .topbar {
@@ -588,6 +724,9 @@ main {
   }
   .local-badge {
     display: none;
+  }
+  .preview-summary {
+    flex-basis: 100%;
   }
   .hero {
     padding: 62px 20px 35px;
@@ -621,7 +760,7 @@ main {
     display: none;
   }
   .recording-row {
-    grid-template-columns: minmax(120px, 1fr) 68px 68px;
+    grid-template-columns: minmax(100px, 1fr) 84px 84px;
     gap: 7px;
     padding: 12px;
   }
@@ -629,85 +768,8 @@ main {
     display: none;
   }
   .preview {
+    flex-wrap: wrap;
     gap: 14px;
     padding: 17px;
-  }
-  .wave {
-    display: none;
-  }
-  .filebar strong {
-    max-width: 180px;
-  }
-}
-
-/* Seekable, normalized waveform preview. */
-.preview-transport {
-  min-width: 180px;
-  flex: 1;
-  margin-left: auto;
-}
-.wave {
-  position: relative;
-  width: 100%;
-  height: 42px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  cursor: pointer;
-}
-.wave:focus-visible {
-  outline: 1px solid #b3ec89;
-  outline-offset: 4px;
-  border-radius: 3px;
-}
-.wave i {
-  display: block;
-  flex: 1;
-  min-width: 1px;
-  background: #565e50;
-  border-radius: 4px;
-  opacity: 0.9;
-  transition: background 0.12s;
-}
-.wave i.played {
-  background: #a4e978;
-}
-.wave.loading i {
-  animation: wave-loading 1s ease-in-out infinite alternate;
-}
-.playhead {
-  position: absolute;
-  z-index: 1;
-  top: -3px;
-  bottom: -3px;
-  width: 1px;
-  background: #e5f7d6;
-  box-shadow: 0 0 8px #b3ec89;
-  pointer-events: none;
-}
-.preview-time {
-  display: block;
-  margin-top: 7px;
-  font: 9px "DM Mono" !important;
-  color: #8c8b84;
-  letter-spacing: 0.03em;
-}
-@keyframes wave-loading {
-  from {
-    opacity: 0.3;
-  }
-  to {
-    opacity: 0.8;
-  }
-}
-@media (max-width: 620px) {
-  .wave {
-    display: flex;
-  }
-  .preview-transport {
-    min-width: 0;
   }
 }
