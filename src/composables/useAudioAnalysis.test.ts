@@ -6,10 +6,10 @@ import { useAudioAnalysis } from "./useAudioAnalysis";
 
 // A factory keeps the Tauri API, which needs a window, from loading.
 vi.mock("../lib/audioBackend", () => ({
-  analyzeAudio: vi.fn(),
-  cancelAnalyses: vi.fn(),
-  chooseAudioFiles: vi.fn(),
-  listenToAudioFileDrops: vi.fn(),
+  analyzeAudio: vi.fn<typeof backend.analyzeAudio>(),
+  cancelAnalyses: vi.fn<typeof backend.cancelAnalyses>(),
+  chooseAudioFiles: vi.fn<typeof backend.chooseAudioFiles>(),
+  listenToAudioFileDrops: vi.fn<typeof backend.listenToAudioFileDrops>(),
 }));
 
 type Job = {
