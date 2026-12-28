@@ -1,15 +1,18 @@
 export type Analysis = {
-  integratedLufs: number;
+  /** Null when the recording is silent or too short to measure. */
+  integratedLufs: number | null;
   loudnessRange: number;
   truePeakDbtp: number;
   durationSeconds: number;
   sampleRate: number;
   channels: number;
+  /** Evenly spaced linear peaks across the whole recording. */
+  waveform: number[];
 };
 
 export type Recording = Analysis & { name: string; path: string };
 
-export type PreviewTrack = { name: string; path: string; durationSeconds?: number };
+export type AnalysisFailure = { name: string; message: string };
 
 export type StreamingService = {
   service: string;
@@ -19,7 +22,7 @@ export type StreamingService = {
   canBoost: boolean;
 };
 
-export const audioExtensions = ["wav", "aiff", "mp3", "m4a", "aac", "flac", "ogg"];
+export const audioExtensions = ["wav", "aiff", "aif", "mp3", "m4a", "aac", "flac", "ogg"];
 
 export const streamingServices: StreamingService[] = [
   { service: "Spotify", target: -14, note: "Normal", color: "#8de36a", canBoost: true },
@@ -43,14 +46,39 @@ export function gainAdjustment(target: number, canBoost: boolean, loudness: numb
 }
 
 export function formatDb(value: number | null, suffix = "") {
-  return value === null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(1)}${suffix}`;
+  if (value === null) return "—";
+  // Adding zero turns a rounded "-0.0" into "0.0".
+  const rounded = Number(value.toFixed(1)) + 0;
+  return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}${suffix}`;
 }
 
 export function fileName(path: string) {
   return path.split(/[\\/]/).pop() ?? path;
 }
 
+export function isSupportedAudioFile(path: string) {
+  const extension = /\.([^.]+)$/.exec(fileName(path))?.[1];
+  return extension !== undefined && audioExtensions.includes(extension.toLowerCase());
+}
+
 export function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const paddedSeconds = String(total % 60).padStart(2, "0");
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${paddedSeconds}`
+    : `${minutes}:${paddedSeconds}`;
+}
+
+export function formatChannels(channels: number) {
+  if (channels === 1) return "Mono";
+  if (channels === 2) return "Stereo";
+  return `${channels} channels`;
+}
+
+/** Scale linear peaks to bar heights in percent, keeping quiet passages visible. */
+export function waveformHeights(peaks: number[]) {
+  const maximum = Math.max(...peaks, 0.0001);
+  return peaks.map((peak) => Math.max(8, Math.round(100 * Math.sqrt(peak / maximum))));
 }

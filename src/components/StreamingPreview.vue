@@ -1,28 +1,33 @@
 <script setup lang="ts">
 import { computed, ref, toRef } from "vue";
 import { useAudioPreview } from "../composables/useAudioPreview";
-import { formatDb, gainAdjustment, streamingServices, type PreviewTrack } from "../lib/loudness";
+import {
+  formatDb,
+  formatDuration,
+  gainAdjustment,
+  streamingServices,
+  type Recording,
+} from "../lib/loudness";
+import WaveformSeek from "./WaveformSeek.vue";
 
-const props = defineProps<{
-  selectedFile: PreviewTrack;
-  duration: number;
-  integrated: number | null;
-}>();
-const emit = defineEmits<{ error: [message: string] }>();
+const props = defineProps<{ recording: Recording }>();
 
-const selectedService = ref("Spotify");
-const selectedPenalty = computed(() => {
-  const service =
-    streamingServices.find(({ service }) => service === selectedService.value) ??
-    streamingServices[0];
-  return gainAdjustment(service.target, service.canBoost, props.integrated);
-});
-const preview = useAudioPreview({
-  selectedFile: toRef(props, "selectedFile"),
-  duration: toRef(props, "duration"),
-  gain: selectedPenalty,
-  onError: (message) => emit("error", message),
-});
+const selectedService = ref(streamingServices[0].service);
+const measurable = computed(() => props.recording.integratedLufs !== null);
+const services = computed(() =>
+  streamingServices.map((service) => {
+    const gain = gainAdjustment(service.target, service.canBoost, props.recording.integratedLufs);
+    return { ...service, gain, label: measurable.value ? formatDb(gain, " dB") : "—" };
+  }),
+);
+const selected = computed(
+  () =>
+    services.value.find(({ service }) => service === selectedService.value) ?? services.value[0],
+);
+const gain = computed(() => selected.value.gain);
+const boostedPeak = computed(() => props.recording.truePeakDbtp + gain.value);
+const { isPlaying, currentTime, error, setDeck, toggle, seek, onPlay, onPause, onTimeUpdate } =
+  useAudioPreview({ recording: toRef(props, "recording"), gain });
 </script>
 
 <template>
@@ -35,82 +40,61 @@ const preview = useAudioPreview({
   </div>
   <div class="service-grid">
     <button
-      v-for="item in streamingServices"
+      v-for="item in services"
       :key="item.service"
       class="service"
-      :class="{ active: selectedService === item.service }"
+      :class="{ active: selected.service === item.service }"
+      :aria-pressed="selected.service === item.service"
       @click="selectedService = item.service"
     >
-      <span class="service-dot" :style="{ background: item.color }"></span>
+      <span class="service-dot" :style="{ background: item.color, color: item.color }"></span>
       <div>
         <strong>{{ item.service }}</strong>
         <small>{{ item.note }} · {{ item.target }} LUFS</small>
       </div>
-      <b
-        :class="{
-          neutral: gainAdjustment(item.target, item.canBoost, integrated) === 0,
-          boost: gainAdjustment(item.target, item.canBoost, integrated) > 0,
-        }"
-      >
-        {{ formatDb(gainAdjustment(item.target, item.canBoost, integrated), " dB") }}
-      </b>
+      <b :class="{ neutral: item.gain === 0, boost: item.gain > 0 }">{{ item.label }}</b>
     </button>
   </div>
   <div class="preview">
-    <div>
-      <p class="eyebrow">NORMALIZATION REFERENCE</p>
-      <h3>{{ selectedService }} would apply {{ formatDb(selectedPenalty, " dB") }}</h3>
-      <span>Results are calculated locally against the platform target.</span>
+    <div class="preview-summary">
+      <h3 v-if="measurable">{{ selected.service }} would apply {{ selected.label }}</h3>
+      <h3 v-else>No loudness to normalize</h3>
+      <span v-if="gain > 0 && boostedPeak > 0" class="caution">
+        This boost would take peaks to {{ formatDb(boostedPeak, " dBTP") }}. The preview may clip,
+        and services may boost less.
+      </span>
+      <span v-else>Press play to hear the recording at this level.</span>
     </div>
     <div class="preview-transport">
-      <button
-        class="wave"
-        :class="{ loading: preview.waveformLoading.value }"
-        type="button"
-        aria-label="Seek through preview"
-        @click="preview.seek"
-      >
-        <i
-          v-for="(height, index) in preview.waveBars.value"
-          :key="index"
-          :class="{
-            played:
-              index / preview.waveBars.value.length <=
-              preview.previewTime.value / Math.max(duration, 1),
-          }"
-          :style="{ height: height + '%' }"
-        ></i>
-        <span
-          class="playhead"
-          :style="{
-            left: `${Math.min(100, (preview.previewTime.value / Math.max(duration, 1)) * 100)}%`,
-          }"
-        ></span>
-      </button>
+      <WaveformSeek
+        :peaks="recording.waveform"
+        :time="currentTime"
+        :duration="recording.durationSeconds"
+        @seek="seek"
+      />
       <span class="preview-time">
-        {{ preview.previewTimeText.value }} / {{ preview.durationText.value }}
+        {{ formatDuration(currentTime) }} / {{ formatDuration(recording.durationSeconds) }}
       </span>
     </div>
     <button
       class="play"
-      :aria-label="preview.isPreviewing.value ? 'Pause preview' : 'Play normalized preview'"
-      @click="preview.toggle"
+      :aria-label="isPlaying ? 'Pause preview' : 'Play normalized preview'"
+      @click="toggle"
     >
-      {{ preview.isPreviewing.value ? "Ⅱ" : "▶" }}
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path v-if="isPlaying" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
+        <path v-else d="M4.5 2v12l9-6z" />
+      </svg>
     </button>
     <audio
-      :ref="preview.setPlayerA"
-      @play="preview.onPlay(0)"
-      @pause="preview.onPause(0)"
-      @timeupdate="preview.onTimeUpdate(0)"
-      @ended="preview.onEnd(0)"
-    ></audio>
-    <audio
-      :ref="preview.setPlayerB"
-      @play="preview.onPlay(1)"
-      @pause="preview.onPause(1)"
-      @timeupdate="preview.onTimeUpdate(1)"
-      @ended="preview.onEnd(1)"
+      v-for="deck in [0, 1]"
+      :key="deck"
+      :ref="(element) => setDeck(deck, element)"
+      @play="onPlay(deck)"
+      @pause="onPause(deck)"
+      @ended="onPause(deck)"
+      @timeupdate="onTimeUpdate(deck)"
     ></audio>
   </div>
+  <p v-if="error" class="error" role="alert">{{ error }}</p>
 </template>

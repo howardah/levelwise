@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!--
+    Three level bars, drawn as the color blocks of a De Stijl grid.
+    To export every size: render this at 1024x1024 as a transparent PNG, then run
+    `bun run tauri icon <png>`.
+  -->
+  <clipPath id="tile"><rect x="68" y="68" width="888" height="888" rx="176" /></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#f7f4ea" />
+    <rect x="68" y="600" width="270" height="356" fill="#c8101d" />
+    <rect x="338" y="260" width="350" height="696" fill="#1a4f9c" />
+    <rect x="688" y="440" width="268" height="516" fill="#f5d02f" />
+    <g fill="#111">
+      <rect x="306" y="68" width="64" height="888" />
+      <rect x="656" y="68" width="64" height="888" />
+      <rect x="68" y="568" width="270" height="64" />
+      <rect x="338" y="228" width="350" height="64" />
+      <rect x="688" y="408" width="268" height="64" />
+    </g>
+  </g>
+  <rect x="84" y="84" width="856" height="856" rx="160" fill="none" stroke="#111" stroke-width="32" />
+</svg>
