@@ -1,0 +1,101 @@
+/* Light and quiet: misty neutrals, one muted teal, soft edges and no hard lines. */
+[data-theme="calm"] {
+  color-scheme: light;
+  --font-display: "Manrope Variable", Arial, sans-serif;
+  --radius-large: 28px;
+  --radius: 20px;
+  --radius-small: 12px;
+  --glow: 0;
+  --card-shadow: 0 10px 36px rgba(52, 84, 92, 0.07);
+
+  --background: #eef2f3;
+  --page: linear-gradient(#f7f9f9, #e9eff0) fixed;
+  --surface: #fbfcfc;
+  --surface-head: #fbfcfc;
+  --surface-active: #dfebec;
+  --upload: rgba(255, 255, 255, 0.7);
+  --upload-dragging: #dfebec;
+  --preview: #fbfcfc;
+  --backdrop: rgba(70, 92, 98, 0.35);
+  --overlay: rgba(240, 245, 245, 0.94);
+  --dialog-shadow: 0 24px 70px rgba(52, 84, 92, 0.2);
+
+  --text: #2c3b3f;
+  --text-secondary: #4f6166;
+  --text-muted: #54666b;
+  --border: #e0e7e8;
+  --border-header: transparent;
+  --border-strong: #a9babd;
+  --border-active: #a5c3c6;
+
+  --accent: #3d7479;
+  --on-accent: #fff;
+  --accent-text: #33686d;
+  --reduction: #965239;
+  --warning: #82591a;
+  --danger: #994537;
+  --danger-border: #ecd3cc;
+  --danger-surface: #fbf2ef;
+  --track: #dbe4e5;
+  --wave: #c3d2d4;
+  --playhead: #33686d;
+}
+[data-theme="calm"] .hero h1 {
+  font-size: clamp(38px, 4.4vw, 58px);
+  letter-spacing: -0.045em;
+}
+[data-theme="calm"] .hero h1 em {
+  color: var(--text);
+  font-style: normal;
+  font-weight: 300;
+}
+[data-theme="calm"] :is(.section-title h2, .upload-card h2, .help-dialog h2) {
+  font-weight: 500;
+}
+[data-theme="calm"] :is(.eyebrow, .local-badge, .supported, .metrics p) {
+  font-family: var(--font-body);
+  letter-spacing: 0.06em;
+}
+[data-theme="calm"] .upload-card {
+  border-color: #b9cacc;
+}
+[data-theme="calm"] .upload-icon {
+  background: #dfebec;
+  color: var(--accent-text);
+}
+[data-theme="calm"] .primary {
+  border-radius: 999px;
+  padding: 13px 22px 13px 26px;
+  font-weight: 600;
+}
+[data-theme="calm"] :is(.metrics, .comparison, .preview, .upload-card) {
+  box-shadow: var(--card-shadow);
+}
+[data-theme="calm"] .metrics {
+  background: var(--surface);
+}
+[data-theme="calm"] .metrics strong {
+  font-size: 32px;
+  font-weight: 400;
+}
+[data-theme="calm"] .metrics b {
+  font-weight: 500;
+}
+[data-theme="calm"] .recording-row.active {
+  box-shadow: none;
+}
+[data-theme="calm"] .service-grid {
+  gap: 12px;
+}
+[data-theme="calm"] .service {
+  padding: 15px 20px;
+}
+[data-theme="calm"] :is(.service strong, .recording-row strong) {
+  font-weight: 600;
+}
+[data-theme="calm"] .service-dot {
+  filter: saturate(0.6) brightness(0.88);
+}
+[data-theme="calm"] .playhead {
+  width: 2px;
+}

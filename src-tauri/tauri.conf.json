@@ -7,7 +7,7 @@
   },
   "package": {
     "productName": "levelwise",
-    "version": "0.2.2"
+    "version": "0.3.0"
   },
   "tauri": {
     "allowlist": {
@@ -30,7 +30,9 @@
       {
         "title": "levelwise",
         "width": 1200,
-        "height": 800
+        "height": 800,
+        "minWidth": 480,
+        "minHeight": 560
       }
     ],
     "security": {

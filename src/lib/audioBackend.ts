@@ -4,6 +4,11 @@ import { invoke } from "@tauri-apps/api/tauri";
 import { appWindow } from "@tauri-apps/api/window";
 import { audioExtensions, type Analysis } from "./loudness";
 
+type ProgressPayload = { id: number; percentage: number };
+
+// Ids must keep increasing across page reloads, because the backend remembers cancelled ids.
+let lastAnalysisId = Date.now();
+
 export async function chooseAudioFiles(): Promise<string[]> {
   const paths = await open({
     multiple: true,
@@ -14,12 +19,20 @@ export async function chooseAudioFiles(): Promise<string[]> {
 }
 
 export async function analyzeAudio(path: string, onProgress: (percentage: number) => void) {
-  const unlisten = await listen<number>("analysis-progress", ({ payload }) => onProgress(payload));
+  const id = ++lastAnalysisId;
+  const unlisten = await listen<ProgressPayload>("analysis-progress", ({ payload }) => {
+    if (payload.id === id) onProgress(payload.percentage);
+  });
   try {
-    return await invoke<Analysis>("analyze_audio", { path });
+    return await invoke<Analysis>("analyze_audio", { id, path });
   } finally {
     unlisten();
   }
+}
+
+/** Stop every analysis started so far. Their promises reject. */
+export function cancelAnalyses() {
+  return invoke<void>("cancel_analyses", { through: lastAnalysisId });
 }
 
 export function listenToAudioFileDrops(

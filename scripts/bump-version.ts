@@ -101,6 +101,26 @@ const updateCargoToml = (newVersion: string) => {
   fs.writeFileSync(filePath, lines.join("\n"));
 };
 
+const updateCargoLock = (newVersion: string) => {
+  const manifest = fs.readFileSync(path.join(ROOT, "src-tauri", "Cargo.toml"), "utf8");
+  const packageName = manifest.match(/^\[package\][^[]*?^name\s*=\s*"([^"]+)"/m)?.[1];
+  if (!packageName) {
+    throw new Error("Failed to find [package] name in Cargo.toml");
+  }
+
+  const filePath = path.join(ROOT, "src-tauri", "Cargo.lock");
+  const content = fs.readFileSync(filePath, "utf8");
+  const entry = new RegExp(`(^name = "${packageName}"\\r?\\nversion = ")[^"]*(")`, "m");
+  if (!entry.test(content)) {
+    throw new Error(`Failed to find package "${packageName}" in Cargo.lock`);
+  }
+
+  fs.writeFileSync(
+    filePath,
+    content.replace(entry, (_match, before, after) => `${before}${newVersion}${after}`),
+  );
+};
+
 const packageJsonPath = path.join(ROOT, "package.json");
 const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
 const currentVersion = pkg.version as string;
@@ -109,5 +129,6 @@ const newVersion = bumpVersion(currentVersion, bumpKind);
 updatePackageJson(newVersion);
 updateTauriConf(newVersion);
 updateCargoToml(newVersion);
+updateCargoLock(newVersion);
 
 console.log(`${currentVersion} -> ${newVersion}`);
