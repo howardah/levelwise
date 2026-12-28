@@ -30,7 +30,9 @@
       {
         "title": "levelwise",
         "width": 1200,
-        "height": 800
+        "height": 800,
+        "minWidth": 480,
+        "minHeight": 560
       }
     ],
     "security": {

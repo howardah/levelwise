@@ -1,250 +1,179 @@
 import { convertFileSrc } from "@tauri-apps/api/tauri";
-import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from "vue";
-import { formatDuration, type PreviewTrack } from "../lib/loudness";
+import { onBeforeUnmount, ref, watch, type Ref } from "vue";
+import type { Recording } from "../lib/loudness";
 
 type AudioPreviewOptions = {
-  selectedFile: Readonly<Ref<PreviewTrack>>;
-  duration: Readonly<Ref<number>>;
+  recording: Readonly<Ref<Recording>>;
+  /** Normalization gain in dB. */
   gain: Readonly<Ref<number>>;
-  onError: (message: string) => void;
 };
 
-export function useAudioPreview(options: AudioPreviewOptions) {
-  const playerA = ref<HTMLAudioElement>();
-  const playerB = ref<HTMLAudioElement>();
-  const isPreviewing = ref(false);
-  const previewTime = ref(0);
-  const waveform = ref<number[]>([]);
-  const waveformLoading = ref(false);
+/** Time constants, in seconds, for gain changes that do not click. */
+const GAIN_SMOOTHING = 0.015;
+const CROSSFADE_SMOOTHING = 0.045;
+const CROSSFADE_MS = 250;
+
+/** Plays the selected recording on one of two decks, crossfading when the selection changes. */
+export function useAudioPreview({ recording, gain }: AudioPreviewOptions) {
+  const isPlaying = ref(false);
+  const currentTime = ref(0);
+  const error = ref("");
   const playbackPositions = new Map<string, number>();
+  const decks: (HTMLAudioElement | undefined)[] = [undefined, undefined];
   let audioContext: AudioContext | undefined;
   let gainNodes: GainNode[] = [];
   let activeDeck = 0;
+  // Invalidates a pending deck change when a newer action replaces it.
+  let latestRequest = 0;
+  let fadeOutTimer: number | undefined;
 
-  const durationText = computed(() => formatDuration(options.duration.value));
-  const previewTimeText = computed(() => formatDuration(previewTime.value));
-  const waveBars = computed(() =>
-    waveform.value.length
-      ? waveform.value
-      : Array.from({ length: 80 }, (_, index) => 18 + ((index * 19) % 55)),
-  );
-  const players = () =>
-    [playerA.value, playerB.value].filter((player): player is HTMLAudioElement => Boolean(player));
-  const currentPlayer = () => [playerA.value, playerB.value][activeDeck];
+  const linearGain = () => Math.pow(10, gain.value / 20);
+  const activePlayer = () => decks[activeDeck];
+  const isLoaded = (player: HTMLAudioElement | undefined) =>
+    player?.dataset.path === recording.value.path;
 
-  function setPlayerA(element: unknown) {
-    playerA.value = element instanceof HTMLAudioElement ? element : undefined;
+  function setDeck(deck: number, element: unknown) {
+    decks[deck] = element instanceof HTMLAudioElement ? element : undefined;
   }
 
-  function setPlayerB(element: unknown) {
-    playerB.value = element instanceof HTMLAudioElement ? element : undefined;
-  }
-
-  function applyGain(gain: number) {
-    const value = Math.pow(10, gain / 20);
-    if (gainNodes.length && audioContext) {
-      gainNodes[activeDeck]?.gain.setValueAtTime(value, audioContext.currentTime);
-    } else {
-      const player = currentPlayer();
-      if (player) player.volume = Math.min(1, value);
-    }
-  }
-
-  function setupGain() {
-    if (gainNodes.length) {
-      applyGain(options.gain.value);
-      return;
-    }
-    const decks = players();
-    if (decks.length !== 2) return;
-    audioContext = new AudioContext();
+  function setupAudioGraph() {
+    if (audioContext) return audioContext;
+    const context = new AudioContext();
     gainNodes = decks.map((deck) => {
-      const gain = audioContext!.createGain();
-      audioContext!.createMediaElementSource(deck).connect(gain).connect(audioContext!.destination);
-      return gain;
+      const node = context.createGain();
+      node.gain.value = 0;
+      context.createMediaElementSource(deck!).connect(node).connect(context.destination);
+      return node;
     });
-    applyGain(options.gain.value);
+    audioContext = context;
+    return context;
   }
 
-  function savedPosition(recording: PreviewTrack) {
-    const position = playbackPositions.get(recording.path) ?? 0;
-    return position >= (recording.durationSeconds ?? options.duration.value) - 0.05 ? 0 : position;
-  }
-
-  function savePlaybackPosition() {
-    const player = currentPlayer();
-    if (player?.dataset.path && Number.isFinite(player.currentTime)) {
-      playbackPositions.set(player.dataset.path, player.currentTime);
+  function fadeTo(deck: number, value: number, smoothing: number) {
+    if (audioContext) {
+      gainNodes[deck].gain.setTargetAtTime(value, audioContext.currentTime, smoothing);
     }
   }
 
-  function loadDeck(player: HTMLAudioElement, recording: PreviewTrack, position: number) {
-    return new Promise<void>((resolve) => {
-      const ready = () => {
-        player.currentTime = Math.min(position, Math.max(0, player.duration || position));
+  function savedPosition({ path, durationSeconds }: Recording) {
+    const position = playbackPositions.get(path) ?? 0;
+    return position >= durationSeconds - 0.05 ? 0 : position;
+  }
+
+  function load(player: HTMLAudioElement, target: Recording) {
+    return new Promise<void>((resolve, reject) => {
+      const settle = (event: Event) => {
+        player.removeEventListener("loadedmetadata", settle);
+        player.removeEventListener("error", settle);
+        if (event.type === "error") {
+          delete player.dataset.path;
+          reject(new Error("The recording could not be loaded"));
+          return;
+        }
+        player.currentTime = savedPosition(target);
         resolve();
       };
-      player.dataset.path = recording.path;
-      player.src = convertFileSrc(recording.path);
-      player.addEventListener("loadedmetadata", ready, { once: true });
+      const source = convertFileSrc(target.path);
+      // On Windows, assets have a different http(s) origin. Web Audio mutes cross-origin media
+      // unless it was requested with CORS.
+      if (source.startsWith("http")) player.crossOrigin = "anonymous";
+      player.dataset.path = target.path;
+      player.addEventListener("loadedmetadata", settle);
+      player.addEventListener("error", settle);
+      player.src = source;
       player.load();
     });
   }
 
-  async function switchPreview(recording: PreviewTrack, crossfade: boolean) {
-    await nextTick();
-    setupGain();
-    const outgoing = currentPlayer();
-    const nextDeck = activeDeck === 0 ? 1 : 0;
-    const incoming = [playerA.value, playerB.value][nextDeck];
-    if (!incoming) return;
-    const resumeAt = savedPosition(recording);
-    await loadDeck(incoming, recording, resumeAt);
-    activeDeck = nextDeck;
-    previewTime.value = resumeAt;
-    if (!crossfade || !outgoing || !audioContext || !gainNodes.length) {
-      if (gainNodes[nextDeck] && audioContext) {
-        gainNodes[nextDeck].gain.setValueAtTime(
-          Math.pow(10, options.gain.value / 20),
-          audioContext.currentTime,
-        );
+  async function play() {
+    const request = ++latestRequest;
+    const target = recording.value;
+    error.value = "";
+    try {
+      const context = setupAudioGraph();
+      // Not awaited: this may stay pending if the system cannot start audio output yet.
+      void context.resume().catch(() => {});
+
+      if (!isLoaded(activePlayer())) {
+        // Playback continues on the active deck while the other one loads.
+        window.clearTimeout(fadeOutTimer);
+        const incoming = 1 - activeDeck;
+        decks[incoming]!.pause();
+        await load(decks[incoming]!, target);
+        if (request !== latestRequest) return;
+
+        const outgoing = activeDeck;
+        activeDeck = incoming;
+        gainNodes[incoming].gain.cancelScheduledValues(0);
+        gainNodes[incoming].gain.setValueAtTime(0, context.currentTime);
+        fadeTo(outgoing, 0, CROSSFADE_SMOOTHING);
+        fadeOutTimer = window.setTimeout(() => decks[outgoing]?.pause(), CROSSFADE_MS);
+        fadeTo(incoming, linearGain(), CROSSFADE_SMOOTHING);
+      } else {
+        fadeTo(activeDeck, linearGain(), GAIN_SMOOTHING);
       }
-      return;
+      await activePlayer()!.play();
+    } catch {
+      // Pausing or switching again while playback starts also rejects.
+      if (request !== latestRequest) return;
+      decks.forEach((deck) => deck?.pause());
+      isPlaying.value = false;
+      error.value = "Your system cannot play this file. The measurements above are unaffected.";
     }
-    const now = audioContext.currentTime;
-    const outgoingDeck = activeDeck === 0 ? 1 : 0;
-    const targetGain = Math.pow(10, options.gain.value / 20);
-    gainNodes[nextDeck].gain.setValueAtTime(0.0001, now);
-    await audioContext.resume();
-    await incoming.play();
-    gainNodes[nextDeck].gain.exponentialRampToValueAtTime(targetGain, now + 0.18);
-    gainNodes[outgoingDeck].gain.cancelScheduledValues(now);
-    gainNodes[outgoingDeck].gain.setValueAtTime(gainNodes[outgoingDeck].gain.value, now);
-    gainNodes[outgoingDeck].gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-    window.setTimeout(() => outgoing.pause(), 190);
   }
 
-  async function toggle() {
-    const player = currentPlayer();
-    if (isPreviewing.value && player) {
-      player.pause();
-      return;
-    }
-    setupGain();
-    if (player?.dataset.path !== options.selectedFile.value.path) {
-      await switchPreview(options.selectedFile.value, false);
-    }
-    await audioContext?.resume();
-    currentPlayer()
-      ?.play()
-      .catch(() => options.onError("Playback could not start for this file."));
+  function pause() {
+    latestRequest += 1;
+    decks.forEach((deck) => deck?.pause());
+    isPlaying.value = false;
   }
 
-  function seek(event: MouseEvent) {
-    const player = currentPlayer();
-    if (!player || !options.duration.value) return;
-    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
-    const position = ratio * options.duration.value;
-    player.currentTime = position;
-    previewTime.value = position;
-    playbackPositions.set(options.selectedFile.value.path, position);
+  function toggle() {
+    if (isPlaying.value) pause();
+    else void play();
+  }
+
+  function seek(seconds: number) {
+    const { path, durationSeconds } = recording.value;
+    const position = Math.max(0, Math.min(durationSeconds, seconds));
+    playbackPositions.set(path, position);
+    currentTime.value = position;
+    const player = activePlayer();
+    if (player && isLoaded(player)) player.currentTime = position;
   }
 
   function onPlay(deck: number) {
-    if (deck === activeDeck) isPreviewing.value = true;
+    if (deck === activeDeck) isPlaying.value = true;
   }
 
   function onPause(deck: number) {
-    if (deck === activeDeck) isPreviewing.value = false;
+    if (deck === activeDeck) isPlaying.value = false;
   }
 
   function onTimeUpdate(deck: number) {
-    if (deck !== activeDeck) return;
-    const player = currentPlayer();
-    if (!player) return;
-    previewTime.value = player.currentTime;
-    playbackPositions.set(options.selectedFile.value.path, player.currentTime);
+    const player = decks[deck];
+    if (deck !== activeDeck || !player?.dataset.path) return;
+    playbackPositions.set(player.dataset.path, player.currentTime);
+    // While another recording loads, the active deck still plays the previous one.
+    if (isLoaded(player)) currentTime.value = player.currentTime;
   }
 
-  function onEnd(deck: number) {
-    if (deck !== activeDeck) return;
-    isPreviewing.value = false;
-    playbackPositions.set(options.selectedFile.value.path, options.duration.value);
-  }
-
-  async function buildWaveform(recording: PreviewTrack) {
-    waveformLoading.value = true;
-    waveform.value = [];
-    try {
-      const context = audioContext ?? new AudioContext();
-      const data = await fetch(convertFileSrc(recording.path)).then((response) =>
-        response.arrayBuffer(),
-      );
-      const decoded = await context.decodeAudioData(data);
-      const bars = 88;
-      const block = Math.max(1, Math.floor(decoded.length / bars));
-      const values = Array.from({ length: bars }, (_, bar) => {
-        let peakValue = 0;
-        for (let channel = 0; channel < decoded.numberOfChannels; channel += 1) {
-          const samples = decoded.getChannelData(channel);
-          for (
-            let index = bar * block;
-            index < Math.min(samples.length, (bar + 1) * block);
-            index += 1
-          ) {
-            peakValue = Math.max(peakValue, Math.abs(samples[index]));
-          }
-        }
-        return peakValue;
-      });
-      const maximum = Math.max(...values, 0.0001);
-      if (options.selectedFile.value.path === recording.path) {
-        waveform.value = values.map((value) =>
-          Math.max(8, Math.round(100 * Math.sqrt(value / maximum))),
-        );
-      }
-      if (!audioContext) await context.close();
-    } catch {
-      if (options.selectedFile.value.path === recording.path) waveform.value = [];
-    } finally {
-      if (options.selectedFile.value.path === recording.path) waveformLoading.value = false;
-    }
-  }
-
-  watch(options.gain, applyGain);
+  watch(gain, () => {
+    if (isLoaded(activePlayer())) fadeTo(activeDeck, linearGain(), GAIN_SMOOTHING);
+  });
   watch(
-    () => options.selectedFile.value.path,
-    async () => {
-      const shouldKeepPlaying = isPreviewing.value;
-      savePlaybackPosition();
-      previewTime.value = savedPosition(options.selectedFile.value);
-      void buildWaveform(options.selectedFile.value);
-      if (shouldKeepPlaying) await switchPreview(options.selectedFile.value, true);
+    () => recording.value.path,
+    () => {
+      error.value = "";
+      currentTime.value = savedPosition(recording.value);
+      if (isPlaying.value) void play();
     },
-    { immediate: true },
   );
   onBeforeUnmount(() => {
-    players().forEach((player) => player.pause());
-    audioContext?.close();
+    pause();
+    window.clearTimeout(fadeOutTimer);
+    void audioContext?.close();
   });
 
-  return {
-    playerA,
-    playerB,
-    setPlayerA,
-    setPlayerB,
-    isPreviewing,
-    previewTime,
-    waveformLoading,
-    waveBars,
-    durationText,
-    previewTimeText,
-    toggle,
-    seek,
-    onPlay,
-    onPause,
-    onTimeUpdate,
-    onEnd,
-  };
+  return { isPlaying, currentTime, error, setDeck, toggle, seek, onPlay, onPause, onTimeUpdate };
 }
