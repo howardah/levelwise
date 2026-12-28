@@ -1,6 +1,6 @@
 export const themes = [
-  { id: "studio", name: "Studio" },
   { id: "mondrian", name: "Mondrian" },
+  { id: "studio", name: "Studio" },
   { id: "brutalist", name: "Brutalist" },
   { id: "calm", name: "Calm" },
 ] as const;
@@ -17,7 +17,7 @@ export function loadTheme(): ThemeId {
   } catch {
     // Storage can be unavailable; the default theme still works.
   }
-  return themes.find(({ id }) => id === stored)?.id ?? "studio";
+  return themes.find(({ id }) => id === stored)?.id ?? "mondrian";
 }
 
 export function applyTheme(theme: ThemeId) {

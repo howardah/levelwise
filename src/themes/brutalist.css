@@ -4,6 +4,7 @@
   --orange: #ff5a00;
   --font-body: "DM Mono", monospace;
   --font-display: "Archivo Black", Impact, sans-serif;
+  --focus: var(--orange);
   --line: 3px;
   --radius-large: 0;
   --radius: 0;

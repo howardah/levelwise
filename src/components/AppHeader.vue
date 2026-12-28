@@ -11,12 +11,7 @@ const helpDialog = ref<HTMLDialogElement>();
       <span class="brand-mark"><i></i><i></i><i></i></span>level<span>wise</span>
     </div>
     <div class="local-badge"><span></span> 100% local analysis</div>
-    <div class="topbar-actions">
-      <ThemeSwitch />
-      <button class="help" aria-label="How levelwise works" @click="helpDialog?.showModal()">
-        ?
-      </button>
-    </div>
+    <button class="help" aria-label="Help and design" @click="helpDialog?.showModal()">?</button>
   </header>
 
   <dialog ref="helpDialog" class="help-dialog" aria-labelledby="help-title">
@@ -35,6 +30,7 @@ const helpDialog = ref<HTMLDialogElement>();
     <p class="dialog-note">
       These are useful mastering references, not a guarantee of every listener's playback settings.
     </p>
+    <ThemeSwitch />
     <button class="primary dialog-action" @click="helpDialog?.close()">
       Got it <span>→</span>
     </button>

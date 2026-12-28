@@ -7,6 +7,7 @@
   --font-body: "Jost Variable", Futura, sans-serif;
   --font-display: "Jost Variable", Futura, sans-serif;
   --font-mono: "Jost Variable", Futura, sans-serif;
+  --focus: var(--blue);
   --line: 6px;
   --radius-large: 0;
   --radius: 0;

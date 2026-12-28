@@ -14,16 +14,16 @@ function stubStorage(initial?: string) {
 describe("theme storage", () => {
   it("remembers the chosen theme", () => {
     stubStorage();
-    expect(loadTheme()).toBe("studio");
+    expect(loadTheme()).toBe("mondrian");
     saveTheme("calm");
     expect(loadTheme()).toBe("calm");
   });
 
   it("falls back to the default for unknown themes and missing storage", () => {
     stubStorage("removed-theme");
-    expect(loadTheme()).toBe("studio");
+    expect(loadTheme()).toBe("mondrian");
     vi.stubGlobal("localStorage", undefined);
     expect(() => saveTheme("calm")).not.toThrow();
-    expect(loadTheme()).toBe("studio");
+    expect(loadTheme()).toBe("mondrian");
   });
 });

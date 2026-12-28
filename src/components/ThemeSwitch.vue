@@ -10,10 +10,14 @@ watch(theme, (selected) => {
 </script>
 
 <template>
-  <fieldset class="theme-switch" aria-label="Theme">
-    <label v-for="{ id, name } in themes" :key="id" :title="`${name} theme`">
-      <input v-model="theme" type="radio" name="theme" :value="id" :aria-label="name" />
-      <span class="swatch" :class="`swatch-${id}`"></span>
-    </label>
+  <fieldset class="theme-switch">
+    <legend class="eyebrow">DESIGN</legend>
+    <div>
+      <label v-for="{ id, name } in themes" :key="id">
+        <input v-model="theme" type="radio" name="theme" :value="id" />
+        <span class="swatch" :class="`swatch-${id}`"></span>
+        {{ name }}
+      </label>
+    </div>
   </fieldset>
 </template>
