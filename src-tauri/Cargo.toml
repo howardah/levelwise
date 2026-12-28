@@ -21,3 +21,11 @@ smallvec = "1"
 [features]
 # This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
+
+# Audio decoding and measuring is dozens of times slower without optimizations, so `tauri dev` uses
+# them too. Dependencies are only compiled once; this crate keeps its debug assertions.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

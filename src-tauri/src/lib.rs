@@ -1,5 +1,6 @@
 mod analysis;
 mod commands;
+mod meter;
 mod waveform;
 
 pub fn run() {

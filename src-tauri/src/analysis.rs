@@ -1,4 +1,3 @@
-use ebur128::{EbuR128, Mode};
 use serde::Serialize;
 use std::{fs::File, io::ErrorKind, path::Path};
 use symphonia::core::{
@@ -11,7 +10,7 @@ use symphonia::core::{
     probe::Hint,
 };
 
-use crate::waveform::WaveformBuilder;
+use crate::meter::ParallelMeter;
 
 const WAVEFORM_BARS: usize = 160;
 
@@ -38,8 +37,7 @@ fn db(value: f64) -> f64 {
 }
 
 struct Measurement {
-    meter: EbuR128,
-    waveform: WaveformBuilder,
+    meter: ParallelMeter,
     spec: SignalSpec,
     frames: u64,
 }
@@ -50,44 +48,29 @@ impl Measurement {
         if channels == 0 || channels > 8 {
             return Err("Only audio files with 1 to 8 channels are supported".into());
         }
-        let meter = EbuR128::new(channels, spec.rate, Mode::I | Mode::LRA | Mode::TRUE_PEAK)
-            .map_err(|error| format!("Could not initialize loudness meter: {error}"))?;
         Ok(Self {
-            meter,
-            waveform: WaveformBuilder::default(),
+            meter: ParallelMeter::new(channels, spec.rate)?,
             spec,
             frames: 0,
         })
     }
 
     fn add(&mut self, buffer: &AudioBuffer<f32>) -> Result<(), String> {
-        let planes = buffer.planes();
-        let planes = planes.planes();
-        self.meter
-            .add_frames_planar_f32(planes)
-            .map_err(|error| format!("Loudness measurement failed: {error}"))?;
-        self.waveform.add(planes);
+        self.meter.add(buffer.planes().planes())?;
         self.frames += buffer.frames() as u64;
         Ok(())
     }
 
     fn finish(self) -> Result<Analysis, String> {
-        let integrated_lufs = self
-            .meter
-            .loudness_global()
-            .map_err(|error| format!("Unable to calculate integrated loudness: {error}"))?;
-        let channels = self.meter.channels();
-        let true_peak = (0..channels)
-            .map(|channel| self.meter.true_peak(channel).unwrap_or(0.0))
-            .fold(0.0, f64::max);
+        let levels = self.meter.finish()?;
         Ok(Analysis {
-            integrated_lufs: integrated_lufs.is_finite().then_some(integrated_lufs),
-            loudness_range: self.meter.loudness_range().unwrap_or(0.0),
-            true_peak_dbtp: db(true_peak),
+            integrated_lufs: Some(levels.integrated_lufs).filter(|lufs| lufs.is_finite()),
+            loudness_range: levels.loudness_range,
+            true_peak_dbtp: db(levels.true_peak),
             duration_seconds: self.frames as f64 / f64::from(self.spec.rate),
             sample_rate: self.spec.rate,
-            channels,
-            waveform: self.waveform.finish(WAVEFORM_BARS),
+            channels: self.spec.channels.count() as u32,
+            waveform: levels.waveform.finish(WAVEFORM_BARS),
         })
     }
 }
@@ -166,9 +149,10 @@ pub(crate) fn measure_file(
         match decoded {
             AudioBufferRef::F32(buffer) => current.add(&buffer)?,
             decoded => {
+                // `convert` lays channels out by the source's capacity, so the two must match exactly.
                 if converted
                     .as_ref()
-                    .is_none_or(|buffer| buffer.capacity() < decoded.capacity())
+                    .is_none_or(|buffer| buffer.capacity() != decoded.capacity())
                 {
                     converted = Some(AudioBuffer::new(decoded.capacity() as u64, spec));
                 }
