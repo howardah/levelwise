@@ -34,3 +34,4 @@ bun run check           # All non-mutating checks
 - `src/lib` contains domain utilities and the Tauri frontend boundary.
 - `src-tauri/src/analysis.rs` contains decoding and loudness measurement.
 - `src-tauri/src/commands.rs` exposes backend operations to Tauri.
+- `src-tauri/src/settings.rs` keeps the chosen design in `settings.json` in the per-user app config folder.

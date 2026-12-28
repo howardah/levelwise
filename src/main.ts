@@ -10,8 +10,6 @@ import "./themes/mondrian.css";
 import "./themes/brutalist.css";
 import "./themes/calm.css";
 import App from "./App.vue";
-import { applyTheme, loadTheme } from "./lib/theme";
+import { restoreTheme } from "./lib/theme";
 
-applyTheme(loadTheme());
-
-createApp(App).mount("#app");
+restoreTheme().then(() => createApp(App).mount("#app"));

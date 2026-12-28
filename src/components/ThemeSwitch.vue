@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { applyTheme, loadTheme, saveTheme, themes } from "../lib/theme";
-
-const theme = ref(loadTheme());
-watch(theme, (selected) => {
-  applyTheme(selected);
-  saveTheme(selected);
-});
+import { currentTheme, selectTheme, themes } from "../lib/theme";
 </script>
 
 <template>
@@ -14,7 +7,13 @@ watch(theme, (selected) => {
     <legend class="eyebrow">DESIGN</legend>
     <div>
       <label v-for="{ id, name } in themes" :key="id">
-        <input v-model="theme" type="radio" name="theme" :value="id" />
+        <input
+          type="radio"
+          name="theme"
+          :value="id"
+          :checked="currentTheme === id"
+          @change="selectTheme(id)"
+        />
         <span class="swatch" :class="`swatch-${id}`"></span>
         {{ name }}
       </label>

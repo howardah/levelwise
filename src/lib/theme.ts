@@ -1,3 +1,6 @@
+import { readonly, ref } from "vue";
+import { loadSettings, saveSettings } from "./settingsBackend";
+
 export const themes = [
   { id: "mondrian", name: "Mondrian" },
   { id: "studio", name: "Studio" },
@@ -7,27 +10,32 @@ export const themes = [
 
 export type ThemeId = (typeof themes)[number]["id"];
 
-const STORAGE_KEY = "levelwise-theme";
+const current = ref<ThemeId>("mondrian");
+export const currentTheme = readonly(current);
 
-/** The remembered theme, or the default when there is none or it no longer exists. */
-export function loadTheme(): ThemeId {
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    // Storage can be unavailable; the default theme still works.
-  }
-  return themes.find(({ id }) => id === stored)?.id ?? "mondrian";
-}
-
-export function applyTheme(theme: ThemeId) {
+function applyTheme(theme: ThemeId) {
+  current.value = theme;
   document.documentElement.dataset.theme = theme;
 }
 
-export function saveTheme(theme: ThemeId) {
+/** Apply the remembered theme, or the default when there is none or it no longer exists. */
+export async function restoreTheme() {
+  let stored: string | null = null;
   try {
-    localStorage.setItem(STORAGE_KEY, theme);
-  } catch {
+    stored = (await loadSettings()).theme;
+  } catch (error) {
+    console.error("Could not load settings", error);
+  }
+  applyTheme(themes.find(({ id }) => id === stored)?.id ?? "mondrian");
+}
+
+/** Apply a theme and remember it for the next launch. */
+export async function selectTheme(theme: ThemeId) {
+  applyTheme(theme);
+  try {
+    await saveSettings({ theme });
+  } catch (error) {
     // The choice then only lasts until the app closes.
+    console.error("Could not save settings", error);
   }
 }
